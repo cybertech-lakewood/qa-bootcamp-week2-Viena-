@@ -4,15 +4,12 @@ import { test, expect } from "@playwright/test";
 const API_BASE = "https://api.practicesoftwaretesting.com";
 
 test.describe("Carts API", () => {
-
   let cartId: string | undefined;
 
-  // Reset before every test
   test.beforeEach(() => {
     cartId = undefined;
   });
 
-  // Clean up after every test
   test.afterEach(async ({ request }) => {
     if (cartId) {
       const deleteRes = await request.delete(
@@ -24,7 +21,6 @@ test.describe("Carts API", () => {
   });
 
   test("creates a cart, adds a product, and checks response fields", async ({ request }) => {
-
     // Get a product
     const productsRes = await request.get(`${API_BASE}/products`);
     expect(productsRes.status()).toBe(200);
@@ -36,7 +32,7 @@ test.describe("Carts API", () => {
 
     // Create a cart
     const cartRes = await request.post(`${API_BASE}/carts`);
-    expect([200, 201]).toContain(cartRes.status());
+    expect(cartRes.status()).toBe(201);
 
     const cart = await cartRes.json();
     cartId = cart.id;
@@ -51,7 +47,7 @@ test.describe("Carts API", () => {
       }
     });
 
-    expect([200, 201]).toContain(addRes.status());
+    expect(addRes.status()).toBe(200);
 
     // Retrieve cart
     const getRes = await request.get(`${API_BASE}/carts/${cartId}`);
@@ -59,21 +55,19 @@ test.describe("Carts API", () => {
 
     const cartData = await getRes.json();
 
-    // Verify response fields
+    // Verify response fields and cart contents
     expect(cartData.id).toBe(cartId);
     expect(Array.isArray(cartData.cart_items)).toBe(true);
     expect(cartData.cart_items.length).toBeGreaterThan(0);
-
+    expect(cartData.cart_items[0].product.id).toBe(productId);
+    expect(cartData.cart_items[0].quantity).toBe(2);
   });
 
-});
-//TEST 2
-test("requests a cart id that doesn't exist and checks for a 404", async ({ request }) => {
+  test("requests a cart id that doesn't exist and checks for a 404", async ({ request }) => {
+    const res = await request.get(
+      `${API_BASE}/carts/xxxxxx-1111-xxxx-0000`
+    );
 
-  const res = await request.get(
-    `${API_BASE}/carts/xxxxxx-1111-xxxx-0000`
-  );
-
-  expect(res.status()).toBe(404);//was previously 404
-
+    expect(res.status()).toBe(404);
+  });
 });
